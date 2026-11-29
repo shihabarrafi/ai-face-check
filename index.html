@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Face Check - research prototype</title>
+<meta name="description" content="Thesis prototype: does a face picture show signs of AI generation? Runs entirely in your browser.">
+<style>
+:root{--bg:#0b1020;--card:#121a33;--line:#243056;--txt:#e5e9f5;--mut:#9aa6c7}
+*{box-sizing:border-box}
+html{background:#0b1020}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 20% -10%,#1b2450 0,rgba(11,16,32,0) 60%) no-repeat;color:var(--txt);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px 30px}
+.hero{text-align:center;padding:44px 12px 8px}
+.hero h1{font-size:clamp(34px,6vw,56px);font-weight:800;margin:10px 0 6px;background:linear-gradient(90deg,#a5b4fc,#60a5fa 60%,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{color:var(--mut);max-width:680px;margin:0 auto;font-size:18px}
+.hero .meta{color:var(--mut);margin-top:14px;font-size:14px}
+.badge{display:inline-block;padding:5px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:#c7d2fe;background:#151e3d}
+.notice{margin:22px 0 8px;padding:12px 16px;border:1px solid #6b4a1f;background:#2a2112;color:#fcd9a0;border-radius:12px;font-size:15px}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.drop{border:2px dashed #34427a;border-radius:14px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mut);cursor:pointer;padding:14px;transition:.15s;overflow:hidden}
+.drop:hover,.drop.over{border-color:#818cf8;background:#151f40}
+.drop img{max-width:100%;max-height:300px;border-radius:10px}
+.drop b{color:var(--txt)}
+button.go{width:100%;margin-top:14px;min-height:48px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(90deg,#6366f1,#3b82f6)}
+button.go:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:13px;color:var(--mut);margin-top:10px;text-align:center}
+.result{border:1px solid var(--c,#243056);border-left:6px solid var(--c,#243056);border-radius:14px;padding:16px 18px;background:#0f1730}
+.r-title{font-size:24px;font-weight:800;color:var(--c,var(--txt))}
+.result p{margin:8px 0 14px}
+.r-score{color:var(--mut);font-size:13px;margin-top:10px}
+.gauge{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,#3b82f6,#64748b 50%,#ef4444)}
+.g-band{position:absolute;top:-3px;bottom:-3px;border:2px solid #cbd5e1;border-radius:8px;opacity:.55}
+.g-dot{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:3px solid #0b1020;box-shadow:0 0 0 2px #fff}
+.g-labels{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:8px}
+.heat{margin-top:14px}.heat canvas{width:100%;border-radius:12px;display:block;background:#0f1730}
+.heat .cap{color:var(--mut);font-size:13px;margin-bottom:6px}
+.section{margin:34px 0 0}.section h2{font-size:26px;margin:0 0 8px}
+.lead{color:var(--mut);font-size:16px}.small{color:var(--mut);font-size:14px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin:16px 0}
+.c-title{font-weight:700;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 44px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.lab{color:var(--mut)}.track{height:10px;background:#1c2748;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px}
+.f1{background:linear-gradient(90deg,#818cf8,#60a5fa)}.f2{background:linear-gradient(90deg,#2dd4bf,#34d399)}.val{text-align:right;font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:12px}
+.step .n{width:34px;height:34px;border-radius:50%;background:#1e2a5a;color:#c7d2fe;display:flex;align-items:center;justify-content:center;font-weight:800}
+.step h3{margin:10px 0 4px;font-size:18px}.step p{color:var(--mut);margin:0;font-size:15px}
+.footer{margin:34px 0 10px;padding:14px 4px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+.nav{position:sticky;top:0;z-index:20;background:rgba(11,16,32,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .in{max-width:1060px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:18px;overflow-x:auto;white-space:nowrap}
+.nav .brand{font-weight:800;color:#c7d2fe;margin-right:auto}
+.nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:6px 12px;border-radius:999px}
+.nav a:hover,.nav a.on{color:var(--txt);background:#1a2448}
+html{scroll-behavior:smooth}.section,#check{scroll-margin-top:70px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}
+.fact .k{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em}.fact .v{font-size:20px;font-weight:800;margin:4px 0 2px}.fact p{margin:0;color:var(--mut);font-size:14px}
+.cite{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#0f1730;font-size:14px;color:var(--txt)}
+.cite .t{color:var(--mut);font-size:13px;margin-bottom:4px}
+@media (max-width:760px){.main{grid-template-columns:1fr}.drop{min-height:220px}.nav .brand{display:none}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in"><span class="brand">AI Face Check</span>
+  <a href="#check">Check</a><a href="#results">Results</a><a href="#how">How it works</a><a href="#model">Model</a><a href="#about">About</a></div></nav>
+<div class="wrap">
+  <div class="hero">
+    <div class="badge">Research prototype</div>
+    <h1>AI Face Check</h1>
+    <p class="sub">Does a face picture show signs of AI generation? A small neural network, trained from scratch, looks at the pixels and shows you where it looked.</p>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="notice"><b>Not a lie detector.</b> Please do not use it to accuse anyone, to judge news or evidence, or to rely on a &ldquo;no signs found&rdquo; answer. It checks pixels only, and only works on face pictures.</div>
+
+  <div class="main" id="check">
+    <div class="card">
+      <label class="drop" id="drop" for="file">
+        <div id="dropMsg"><b>Drop a face picture here</b><br>or click to choose one<br><span class="small">JPG, PNG or WebP, up to 25 MB</span></div>
+        <img id="preview" alt="" hidden>
+      </label>
+      <input type="file" id="file" accept="image/*" hidden>
+      <button class="go" id="go" disabled>Check this picture</button>
+      <div class="status" id="status">Loading the model&hellip;</div>
+    </div>
+    <div class="card">
+      <div id="result"><div class="result"><div class="r-title">Result</div><p>Your answer appears here.</p><div class="r-score">Your picture never leaves your device: the model runs inside this page.</div></div></div>
+      <div class="heat" id="heat" hidden><div class="cap">Left: what the model saw. Right: where it looked (red = most important)</div><canvas id="cv" width="512" height="256"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section" id="results"><h2>Results: how reliable is it?</h2>
+    <p class="lead">These are the model's results in our own thesis tests. A fake that is &ldquo;caught&rdquo; is flagged as AI; a real face is &ldquo;accepted&rdquo; when it is not flagged.</p>
+    <div class="charts" id="charts"></div>
+    <p class="small">Real phone and camera photos were not part of these tests, and one real phone photo we tried was wrongly flagged. Resizing, screenshots and heavy compression make the model weaker.</p>
+    <p class="small"><b>In the full thesis system</b> (pixels plus digital signatures, 750 clean test images) the model alone was right 72.9% of the time and the combined system 80.9%. That gain depends on how many test pictures carried honest AI signatures, so treat it as a result for that test, not a general promise.</p>
+  </div>
+
+  <div class="section" id="how"><h2>How it works</h2>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><h3>Choose</h3><p>Your picture is shrunk to 256 &times; 256 pixels, inside your browser. Nothing is uploaded.</p></div>
+      <div class="card step"><div class="n">2</div><h3>The model looks</h3><p>A small convolutional network (389,633 parameters, trained from scratch) gives a score from 0 to 1.</p></div>
+      <div class="card step"><div class="n">3</div><h3>You see why</h3><p>A heatmap shows where the model looked. Red areas influenced the score most.</p></div>
+    </div>
+  </div>
+
+
+  <div class="section" id="model"><h2>The model</h2>
+    <p class="lead">A deliberately small network that can be explained end to end. No pretrained weights are used: every weight was learned from the project's own training data.</p>
+    <div class="facts">
+      <div class="card fact"><div class="k">Design</div><div class="v">4 conv blocks</div><p>Convolution, batch normalisation, ReLU and pooling, with 32, 64, 128 and 256 channels, then global average pooling and one linear layer.</p></div>
+      <div class="card fact"><div class="k">Size</div><div class="v">389,633 parameters</div><p>About 1.5 MB. Small enough to run inside your browser.</p></div>
+      <div class="card fact"><div class="k">Training data</div><div class="v">34,800 pictures</div><p>18,000 real faces (FFHQ), 9,000 StyleGAN fakes and 7,800 Stable Diffusion fakes.</p></div>
+      <div class="card fact"><div class="k">Training recipe</div><div class="v">12 epochs</div><p>With random shrinking, blur and JPEG damage during training, so it holds up when pictures are resized.</p></div>
+    </div>
+  </div>
+
+  <div class="section" id="about"><h2>About the project</h2>
+    <p class="lead">This page is the pixel half of a thesis on <b>zero-trust</b> detection of AI-generated faces. The full system has two doors and trusts neither alone: one reads the picture's digital signature (C2PA), the other is this model. When they disagree, the picture is sent for human review.</p>
+    <p class="small">In the thesis tests the combination beat the model alone, but this public page uses only the model, because it cannot verify real camera or AI-company signatures. Data used: 140k Real and Fake Faces, a Stable Diffusion face set, and ArtiFact (all from Kaggle).</p>
+    <p class="lead"><b>Research use only.</b> This model and page are a thesis prototype. If you use them in your own work, please cite the project:</p>
+    <div class="cite"><div class="t">Suggested citation</div><span id="cite"></span></div>
+  </div>
+
+  <div class="footer"><b>Privacy.</b> The model runs in your browser, so the picture you choose is not sent to any server. The website host may keep ordinary visit logs. &nbsp;&middot;&nbsp; Experimental software, provided as is, without any guarantee.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script>
+// ------------- EDIT THESE (shown under the title; leave "" to hide) -------------
+const CONFIG = { author: "Md. Shihab Ar Rafi", university: "Daffodil International University", supervisor: "", year: "2026", title: "Zero-trust detection of AI-generated faces" };
+// --------------------------------------------------------------------------------
+const LOW = 0.30, HIGH = 0.70, MAX_MB = 25, SIZE = 256;
+const CAUGHT = [["Face pictures like its training data",60],["Same, as screenshots",68],["A newer StyleGAN version",62],["Small, compressed pictures, many generators",18],["Compressed pictures, 5 unseen generators",11]];
+const ACCEPT = [["Face pictures like its training data",92],["Same, as screenshots",84],["A newer StyleGAN version",90],["Small, compressed pictures",95]];
+const $ = id => document.getElementById(id);
+$("meta").textContent = "Thesis project \u00B7 " + [CONFIG.author, CONFIG.university, CONFIG.supervisor, CONFIG.year].filter(Boolean).join(" \u00B7 ");
+$("cite").textContent = `${CONFIG.author} (${CONFIG.year}). ${CONFIG.title}. Thesis project, ${CONFIG.university}.`;
+(function(){ const links=[...document.querySelectorAll(".nav a")], ids=links.map(a=>a.getAttribute("href").slice(1));
+  const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id)); } }); },{rootMargin:"-30% 0px -60% 0px"});
+  ids.forEach(i=>{ const el=document.getElementById(i); if(el) io.observe(el); }); })();
+function chart(title, rows, cls){return `<div class="card"><div class="c-title">${title}</div>`+rows.map(([n,v])=>`<div class="row"><div class="lab">${n}</div><div class="track"><div class="fill ${cls}" style="width:${v}%"></div></div><div class="val">${v}%</div></div>`).join("")+`</div>`}
+$("charts").innerHTML = chart("Fake pictures caught", CAUGHT, "f1") + chart("Real faces correctly accepted", ACCEPT, "f2");
+
+// ---- resizing identical to Pillow's BILINEAR (the way the model was trained): horizontal pass, then vertical pass ----
+function coeffs(inSize, outSize){
+  const scale = inSize/outSize, fscale = Math.max(scale,1), support = fscale, out=[];
+  for(let xx=0; xx<outSize; xx++){
+    const center=(xx+0.5)*scale; let xmin=Math.floor(center-support+0.5); if(xmin<0)xmin=0;
+    let xmax=Math.floor(center+support+0.5); if(xmax>inSize)xmax=inSize; xmax-=xmin;
+    const w=new Float64Array(xmax); let sum=0;
+    for(let x=0;x<xmax;x++){ let d=Math.abs((x+xmin-center+0.5)/fscale); const v=d<1?1-d:0; w[x]=v; sum+=v; }
+    if(sum!==0) for(let x=0;x<xmax;x++) w[x]/=sum;
+    out.push({xmin,w});
+  } return out;
+}
+function resizePillow(rgba, inW, inH, outW, outH){
+  const hc=coeffs(inW,outW), tmp=new Uint8Array(outW*inH*3);
+  for(let y=0;y<inH;y++){ const row=y*inW*4;
+    for(let x=0;x<outW;x++){ const {xmin,w}=hc[x]; let r=0,g=0,b=0;
+      for(let k=0;k<w.length;k++){ const p=row+(xmin+k)*4; r+=rgba[p]*w[k]; g+=rgba[p+1]*w[k]; b+=rgba[p+2]*w[k]; }
+      const o=(y*outW+x)*3; tmp[o]=clamp8(r); tmp[o+1]=clamp8(g); tmp[o+2]=clamp8(b); } }
+  const vc=coeffs(inH,outH), out=new Uint8Array(outW*outH*3);
+  for(let y=0;y<outH;y++){ const {xmin,w}=vc[y];
+    for(let x=0;x<outW;x++){ let r=0,g=0,b=0;
+      for(let k=0;k<w.length;k++){ const p=((xmin+k)*outW+x)*3; r+=tmp[p]*w[k]; g+=tmp[p+1]*w[k]; b+=tmp[p+2]*w[k]; }
+      const o=(y*outW+x)*3; out[o]=clamp8(r); out[o+1]=clamp8(g); out[o+2]=clamp8(b); } }
+  return out;
+}
+function clamp8(v){ v=Math.floor(v+0.5); return v<0?0:(v>255?255:v); }
+
+// ---- matplotlib "jet" colours ----
+function jet(v){ const seg=(pts,x)=>{ for(let i=1;i<pts.length;i++){ if(x<=pts[i][0]){ const [x0,y0]=pts[i-1],[x1,y1]=pts[i]; return y0+(y1-y0)*(x-x0)/(x1-x0); } } return pts[pts.length-1][1]; };
+  const idx=Math.min(255,Math.floor(v*256))/255;
+  return [seg([[0,0],[.35,0],[.66,1],[.89,1],[1,.5]],idx), seg([[0,0],[.125,0],[.375,1],[.64,1],[.91,0],[1,0]],idx), seg([[0,.5],[.11,1],[.34,1],[.65,0],[1,0]],idx)].map(c=>Math.round(c*255)); }
+function upsample(cam, n, size){ // bilinear, same convention as PyTorch align_corners=False
+  const out=new Float32Array(size*size), s=n/size;
+  for(let y=0;y<size;y++){ let sy=Math.max((y+0.5)*s-0.5,0); const y0=Math.floor(sy), y1=Math.min(y0+1,n-1), fy=sy-y0;
+    for(let x=0;x<size;x++){ let sx=Math.max((x+0.5)*s-0.5,0); const x0=Math.floor(sx), x1=Math.min(x0+1,n-1), fx=sx-x0;
+      out[y*size+x]=(cam[y0*n+x0]*(1-fx)+cam[y0*n+x1]*fx)*(1-fy)+(cam[y1*n+x0]*(1-fx)+cam[y1*n+x1]*fx)*fy; } }
+  return out;
+}
+
+let session=null, file=null;
+async function loadModel(){
+  try{
+    ort.env.wasm.numThreads=1;
+    session=await ort.InferenceSession.create("model.onnx",{executionProviders:["wasm"]});
+    $("status").textContent="Model ready. Your picture stays on your device."; $("go").disabled=!file;
+  }catch(e){ $("status").textContent="The model could not be loaded in this browser ("+e.message+"). Try a recent Chrome, Edge, Firefox or Safari."; }
+}
+function setFile(f){
+  if(!f) return;
+  if(!f.type.startsWith("image/")){ show("Not a picture","This file is not a picture.","#94a3b8"); return; }
+  file=f; const url=URL.createObjectURL(f); const im=$("preview"); im.src=url; im.hidden=false; $("dropMsg").hidden=true; $("go").disabled=!session;
+}
+$("file").addEventListener("change",e=>setFile(e.target.files[0]));
+const drop=$("drop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>setFile(e.dataTransfer.files[0]));
+window.addEventListener("paste",e=>{ const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/")); if(it) setFile(it.getAsFile()); });
+
+function show(title,text,color,extra=""){ $("result").innerHTML=`<div class="result" style="--c:${color}"><div class="r-title">${title}</div><p>${text}</p>${extra}</div>`; }
+
+async function check(){
+  if(!file||!session) return;
+  if(file.size>MAX_MB*1024*1024){ show("File too large","Please use a picture smaller than "+MAX_MB+" MB.","#94a3b8"); return; }
+  $("go").disabled=true; $("status").textContent="Checking\u2026"; $("heat").hidden=true;
+  await new Promise(r=>setTimeout(r,30));
+  try{
+    let bmp; try{ bmp=await createImageBitmap(file,{imageOrientation:"none",colorSpaceConversion:"none"}); }catch(_){ bmp=await createImageBitmap(file); }
+    const c=document.createElement("canvas"); c.width=bmp.width; c.height=bmp.height;
+    const ctx=c.getContext("2d",{willReadFrequently:true}); ctx.drawImage(bmp,0,0);
+    const rgba=ctx.getImageData(0,0,c.width,c.height).data;
+    const px=resizePillow(rgba,c.width,c.height,SIZE,SIZE);          // uint8 RGB 256x256
+    const data=new Float32Array(3*SIZE*SIZE);
+    for(let i=0;i<SIZE*SIZE;i++){ for(let ch=0;ch<3;ch++) data[ch*SIZE*SIZE+i]=(px[i*3+ch]/255-0.5)/0.5; }
+    window.lastInput=data;
+    const out=await session.run({image:new ort.Tensor("float32",data,[1,3,SIZE,SIZE])});
+    const logit=out.logit.data[0], p=1/(1+Math.exp(-logit)); window.lastScore=p;
+    // heatmap: ReLU(sign * class-activation map), upsampled, scaled 0..1, jet colours, blended with the picture
+    const n=out.cam.dims[2], sign=p>0.5?1:-1, cam=Float32Array.from(out.cam.data,v=>Math.max(sign*v,0));
+    const up=upsample(cam,n,SIZE); let lo=Infinity,hi=-Infinity; for(const v of up){ if(v<lo)lo=v; if(v>hi)hi=v; }
+    const cv=$("cv"), g=cv.getContext("2d"), img=g.createImageData(512,256);
+    for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++){
+      const i=y*SIZE+x, v=(hi-lo<1e-12)?0:(up[i]-lo)/(hi-lo), h=jet(v);
+      for(let ch=0;ch<3;ch++){ const s=px[i*3+ch]; img.data[(y*512+x)*4+ch]=s; img.data[(y*512+SIZE+x)*4+ch]=Math.floor(0.55*s+0.45*h[ch]); }
+      img.data[(y*512+x)*4+3]=255; img.data[(y*512+SIZE+x)*4+3]=255; }
+    g.putImageData(img,0,0); $("heat").hidden=false;
+    let title,color,text;
+    if(p>=HIGH){ title="Possible signs of AI generation"; color="#f87171"; text="The model leans towards AI-generated. It can be wrong: real photos are sometimes flagged too."; }
+    else if(p<=LOW){ title="No signs of AI generation found"; color="#60a5fa"; text="The model found no signs of AI generation. <b>This does not prove the picture is real.</b> In our tests it missed many fakes, especially from generators it had never seen."; }
+    else { title="Unclear"; color="#94a3b8"; text="The model cannot tell. Please do not treat this picture as real or fake because of this tool."; }
+    const gauge=`<div class="gauge"><div class="g-band" style="left:${LOW*100}%;width:${(HIGH-LOW)*100}%"></div><div class="g-dot" style="left:${(p*100).toFixed(1)}%"></div></div><div class="g-labels"><span>looks real</span><span>unclear</span><span>looks AI-made</span></div><div class="r-score">Model score ${p.toFixed(2)} (0 = looks real, 1 = looks AI-made)</div>`;
+    show(title,text,color,gauge); $("status").textContent="Done. Your picture stayed on your device.";
+  }catch(e){ show("Could not check this picture","Something went wrong while reading it ("+e.message+"). Try a smaller JPG or PNG.","#94a3b8"); $("status").textContent=""; }
+  $("go").disabled=false;
+}
+$("go").addEventListener("click",check);
+loadModel();
+</script>
+</body>
+</html>
