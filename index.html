@@ -91,7 +91,8 @@ html{scroll-behavior:smooth}.section,#check{scroll-margin-top:70px}
   <div class="section" id="results"><h2>Results: how reliable is it?</h2>
     <p class="lead">These are the model's results in our own thesis tests. A fake that is &ldquo;caught&rdquo; is flagged as AI; a real face is &ldquo;accepted&rdquo; when it is not flagged.</p>
     <div class="charts" id="charts"></div>
-    <p class="small">Real phone and camera photos were not part of these tests, and one real phone photo we tried was wrongly flagged. Resizing, screenshots and heavy compression make the model weaker.</p>
+    <p class="small">Real phone and camera photos were not part of these tests. In a few informal tries, real photos that were not small, centred face crops (phone photos, group photos, large originals) were usually flagged wrongly. Resizing, screenshots and heavy compression make the model weaker.</p>
+    <p class="small"><b>What the three answers meant in our lab test</b> (750 clean face pictures): &ldquo;Possible signs of AI generation&rdquo; was shown for 37% of the fakes and 3% of the real faces; &ldquo;No signs found&rdquo; was shown for 77% of the real faces but also for 20% of the fakes. On the harder ArtiFact pictures, 62% of the fakes got &ldquo;No signs found&rdquo;. The 0.30 and 0.70 limits are a display choice, not a tuned setting.</p>
     <p class="small"><b>In the full thesis system</b> (pixels plus digital signatures, 750 clean test images) the model alone was right 72.9% of the time and the combined system 80.9%. That gain depends on how many test pictures carried honest AI signatures, so treat it as a result for that test, not a general promise.</p>
   </div>
 
@@ -116,7 +117,7 @@ html{scroll-behavior:smooth}.section,#check{scroll-margin-top:70px}
 
   <div class="section" id="about"><h2>About the project</h2>
     <p class="lead">This page is the pixel half of a thesis on <b>zero-trust</b> detection of AI-generated faces. The full system has two doors and trusts neither alone: one reads the picture's digital signature (C2PA), the other is this model. When they disagree, the picture is sent for human review.</p>
-    <p class="small">In the thesis tests the combination beat the model alone, but this public page uses only the model, because it cannot verify real camera or AI-company signatures. Data used: 140k Real and Fake Faces, a Stable Diffusion face set, and ArtiFact (all from Kaggle).</p>
+    <p class="small">In the thesis tests the combination beat the model alone, but this public page uses only the model, because it cannot verify real camera or AI-company signatures. Training data: 140k Real and Fake Faces and a Stable Diffusion face set. Extra test data: HardFake (StyleGAN2) and ArtiFact. All from Kaggle.</p>
     <p class="lead"><b>Research use only.</b> This model and page are a thesis prototype. If you use them in your own work, please cite the project:</p>
     <div class="cite"><div class="t">Suggested citation</div><span id="cite"></span></div>
   </div>
@@ -232,7 +233,8 @@ async function check(){
     else if(p<=LOW){ title="No signs of AI generation found"; color="#60a5fa"; text="The model found no signs of AI generation. <b>This does not prove the picture is real.</b> In our tests it missed many fakes, especially from generators it had never seen."; }
     else { title="Unclear"; color="#94a3b8"; text="The model cannot tell. Please do not treat this picture as real or fake because of this tool."; }
     const gauge=`<div class="gauge"><div class="g-band" style="left:${LOW*100}%;width:${(HIGH-LOW)*100}%"></div><div class="g-dot" style="left:${(p*100).toFixed(1)}%"></div></div><div class="g-labels"><span>looks real</span><span>unclear</span><span>looks AI-made</span></div><div class="r-score">Model score ${p.toFixed(2)} (0 = looks real, 1 = looks AI-made)</div>`;
-    show(title,text,color,gauge); $("status").textContent="Done. Your picture stayed on your device.";
+    const ar=bmp.width/bmp.height, note=(ar<0.8||ar>1.25)?`<div class="r-score"><b>Note:</b> this picture is ${bmp.width} &times; ${bmp.height} pixels and not square. The model was trained on square, centred face crops, so this answer is less reliable.</div>`:"";
+    show(title,text,color,gauge+note); $("status").textContent="Done. Your picture stayed on your device.";
   }catch(e){ show("Could not check this picture","Something went wrong while reading it ("+e.message+"). Try a smaller JPG or PNG.","#94a3b8"); $("status").textContent=""; }
   $("go").disabled=false;
 }
